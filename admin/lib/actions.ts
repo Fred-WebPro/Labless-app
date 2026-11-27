@@ -131,6 +131,21 @@ export async function rejectDoctor(doctorId: string, reason: string): Promise<Ac
   return { ok: true, message: "Заявка отклонена." };
 }
 
+/** Takes down a profile photo that doesn't belong on a medical profile; the doctor can upload another. */
+export async function removeDoctorPhoto(doctorId: string): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  const db = adminDb();
+  const { data: doctor } = await db.from("doctors").select("full_name, photo_path").eq("id", doctorId).maybeSingle();
+  if (!doctor) return { ok: false, message: "Врач не найден." };
+  if (!doctor.photo_path) return { ok: false, message: "Фото уже нет." };
+  const { error } = await db.from("doctors").update({ photo_path: null }).eq("id", doctorId);
+  if (error) return { ok: false, message: error.message };
+  await db.storage.from("doctor-photos").remove([doctor.photo_path]);
+  await log(admin.id, doctorId, "doctor_photo_remove", { name: doctor.full_name });
+  revalidateDoctor(doctorId);
+  return { ok: true, message: "Фото удалено. На сайте оно пропадёт в течение пяти минут." };
+}
+
 // ---------- Posts ----------
 
 type PostDecision = "publish" | "changes" | "reject" | "unpublish";

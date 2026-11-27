@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DoctorActions } from "@/components/ModerationActions";
+import { DoctorActions, RemovePhoto } from "@/components/ModerationActions";
 import { logAdmin } from "@/lib/audit";
 import { countryFromCode } from "@/lib/country";
 import { lookupNpi, type Doctor, type NpiResult } from "@/lib/doctors";
@@ -26,6 +26,13 @@ export default async function DoctorDetail({ params }: { params: Promise<{ id: s
     usNpi ? lookupNpi(usNpi, doctor.full_name) : Promise.resolve(null),
   ]);
   const docUrl = doc?.data?.signedUrl ?? null;
+  const photo = doctor.photo_path ? db.storage.from("doctor-photos").getPublicUrl(doctor.photo_path).data.publicUrl : null;
+  const postIds = (posts ?? []).map((p) => p.id);
+  const { data: viewRows } = postIds.length
+    ? await db.from("post_views").select("post_id, views").in("post_id", postIds).limit(10000)
+    : { data: [] as { post_id: string; views: number }[] };
+  const views = new Map<string, number>();
+  for (const r of viewRows ?? []) views.set(r.post_id, (views.get(r.post_id) ?? 0) + r.views);
   const country = countryFromCode(doctor.country);
   const website = doctor.website && /^https?:\/\//i.test(doctor.website) ? doctor.website : null;
 
@@ -87,6 +94,18 @@ export default async function DoctorDetail({ params }: { params: Promise<{ id: s
                 doctor.website || "—"
               )}
             </dd>
+            <dt>Фото</dt>
+            <dd>
+              {photo ? (
+                <div className="row" style={{ alignItems: "center" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={photo} alt="" width={72} height={72} style={{ borderRadius: "50%", objectFit: "cover" }} />
+                  <RemovePhoto doctorId={id} />
+                </div>
+              ) : (
+                "не загружено"
+              )}
+            </dd>
             <dt>Документ</dt>
             <dd>
               {docUrl ? (
@@ -139,6 +158,7 @@ export default async function DoctorDetail({ params }: { params: Promise<{ id: s
                 <th>На модерации с</th>
                 <th>Опубликована</th>
                 <th>Изменена</th>
+                <th>Просмотры</th>
               </tr>
             </thead>
             <tbody>
@@ -155,6 +175,7 @@ export default async function DoctorDetail({ params }: { params: Promise<{ id: s
                   <td className="muted">{fmtDate(p.submitted_at)}</td>
                   <td className="muted">{fmtDate(p.published_at)}</td>
                   <td className="muted">{fmtDateTime(p.updated_at)}</td>
+                  <td className="muted">{p.status === "published" ? (views.get(p.id) ?? 0) : "—"}</td>
                 </tr>
               ))}
             </tbody>

@@ -15,6 +15,8 @@ export type Doctor = {
   bio: string | null;
   website: string | null;
   document_path: string | null;
+  /** Public profile photo in the doctor-photos bucket. */
+  photo_path: string | null;
   agreed_at: string;
   status: string;
   review_note: string | null;

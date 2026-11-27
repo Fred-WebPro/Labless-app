@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { moderatePost, rejectDoctor, verifyDoctor } from "@/lib/actions";
+import { moderatePost, rejectDoctor, removeDoctorPhoto, verifyDoctor } from "@/lib/actions";
 import { useAction } from "@/components/UserActions";
 
 export function DoctorActions({ doctorId, status }: { doctorId: string; status: string }) {
@@ -46,6 +46,23 @@ export function DoctorActions({ doctorId, status }: { doctorId: string; status: 
         </div>
       ) : null}
 
+      {result ? <p className={result.ok ? "ok" : "err"}>{result.message}</p> : null}
+    </div>
+  );
+}
+
+export function RemovePhoto({ doctorId }: { doctorId: string }) {
+  const { pending, result, run } = useAction();
+  return (
+    <div className="stack">
+      <button
+        className="btn"
+        style={{ color: "var(--pen)" }}
+        disabled={pending}
+        onClick={() => window.confirm("Удалить фото профиля? Врач сможет загрузить новое.") && run(() => removeDoctorPhoto(doctorId))}
+      >
+        {pending ? "Удаляем…" : "Удалить фото"}
+      </button>
       {result ? <p className={result.ok ? "ok" : "err"}>{result.message}</p> : null}
     </div>
   );

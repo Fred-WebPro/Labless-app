@@ -1,5 +1,6 @@
 import { adminDb } from "@/lib/supabase";
 import { AnalysisError, MODEL, extractReport, interpret, type UsageSink } from "@/lib/analysis/claude";
+import { loadArticles } from "@/lib/analysis/catalog";
 import { ageFrom, computeIndices } from "@/lib/analysis/indices";
 import { markerByKey } from "@/lib/analysis/markers";
 import { refreshAfterAnalysis } from "@/lib/analysis/insights";
@@ -136,7 +137,9 @@ export async function runAnalysis(reportId: string, opts: { reinterpretOnly?: bo
     }));
 
     await setStage(reportId, "interpreting");
+    const library = (await loadArticles()).map((a) => ({ slug: a.slug, title: a.title, topics: a.topics }));
     const result = await interpret({
+      library,
       locale,
       person: {
         age,

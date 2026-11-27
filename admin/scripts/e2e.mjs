@@ -146,6 +146,10 @@ try {
     ok(Array.isArray(analysis?.indices) && analysis.indices.some((i) => i.key === "homa_ir"), "HOMA-IR computed in code", JSON.stringify(analysis?.indices?.find((i) => i.key === "homa_ir")?.value));
     ok(Array.isArray(analysis?.hidden_tests), "hidden tests present", String(analysis?.hidden_tests?.length));
     console.log("      findings:", analysis?.findings?.map((f) => f.title).join(" | "));
+    const catalog = await fetch("https://labless.dilami.pro/catalog.json").then((r) => r.json()).catch(() => ({ articles: [] }));
+    const slugs = new Set(catalog.articles.map((x) => x.slug));
+    ok(analysis?.findings?.every((f) => f.article === "" || slugs.has(f.article)), "finding articles come from the library");
+    console.log("      articles:", analysis?.findings?.map((f) => f.article || "—").join(" | "));
     console.log("      hidden:", analysis?.hidden_tests?.map((h) => `${h.name}=${h.estimate}`).join(" | "));
     console.log("      questions:", analysis?.checkin_questions?.map((q) => q.question).join(" | "));
     ok(Array.isArray(analysis?.advice) && analysis.advice.length > 0, "health advice present", String(analysis?.advice?.length));

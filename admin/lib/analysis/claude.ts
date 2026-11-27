@@ -193,6 +193,8 @@ export type Finding = {
   detail: string;
   severity: "good" | "info" | "watch" | "attention" | "urgent";
   markers: string[];
+  /** Slug of the Labless article that explains this finding, or "" when none fits. */
+  article: string;
 };
 export type HiddenTest = {
   id: (typeof HIDDEN_TEST_IDS)[number];
@@ -235,12 +237,14 @@ const INTERPRETATION_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["title", "detail", "severity", "markers"],
+        required: ["title", "detail", "severity", "markers", "article"],
         properties: {
           title: { type: "string" },
           detail: { type: "string" },
           severity: { type: "string", enum: ["good", "info", "watch", "attention", "urgent"] },
           markers: { type: "array", items: { type: "string" } },
+          // Replaced per request by the slugs of the article library (see interpretationSchema).
+          article: { type: "string", enum: [""] as string[] },
         },
       },
     },
@@ -328,7 +332,22 @@ const INTERPRETATION_SCHEMA = {
       },
     },
   },
-} as const;
+};
+
+/** The interpretation schema with `article` limited to the slugs of the current library. */
+function interpretationSchema(slugs: string[]) {
+  const findingItem = INTERPRETATION_SCHEMA.properties.findings.items;
+  return {
+    ...INTERPRETATION_SCHEMA,
+    properties: {
+      ...INTERPRETATION_SCHEMA.properties,
+      findings: {
+        ...INTERPRETATION_SCHEMA.properties.findings,
+        items: { ...findingItem, properties: { ...findingItem.properties, article: { type: "string", enum: [...slugs, ""] } } },
+      },
+    },
+  };
+}
 
 export const LANG: Record<string, string> = { en: "English", es: "Spanish", ru: "Russian" };
 
@@ -350,7 +369,8 @@ How to reason:
 11. Advice: 3–5 practical, specific health tips tied to these results (nutrition, activity, sleep, stress, habits, or supplements to discuss with a doctor). Each says what to do and why, for example "Walk 10–15 minutes after dinner: it lowers the after-meal glucose rise that drives insulin resistance". No generic wellness filler.
 12. Sleep: when sleep data from the person's watch is given, connect it to the findings where it really explains something (short or irregular sleep raises insulin resistance, CRP, blood pressure and appetite hormones; very short sleep with high-normal hemoglobin and snoring hints at apnea). Mention the sleep numbers. Ignore sleep when it adds nothing.
 13. Changes: when earlier results exist, up to 5 of the most meaningful changes since the previous report (marker name, better/worse/stable, one short sentence with both values). Empty when there are no earlier results.
-14. Body: when height, weight or waist are given, the code has already computed BMI, estimated body fat, waist-to-height ratio and visceral fat indices. Use them to explain metabolic findings (insulin resistance, fatty liver, triglycerides, inflammation), name the WHO weight class plainly and without judgement, and turn them into concrete steps. When they are missing and the results point to metabolic risk, you may add an "obesity" hidden test estimating central fat from the blood markers, with "screening" confidence.
+14. Articles: the payload's "library" lists Labless articles (slug, title and the hidden tests or indices they explain). For each finding set "article" to the slug of the one article that best explains what the finding is about, or "" when none fits well. Use only slugs from the library.
+15. Body: when height, weight or waist are given, the code has already computed BMI, estimated body fat, waist-to-height ratio and visceral fat indices. Use them to explain metabolic findings (insulin resistance, fatty liver, triglycerides, inflammation), name the WHO weight class plainly and without judgement, and turn them into concrete steps. When they are missing and the results point to metabolic risk, you may add an "obesity" hidden test estimating central fat from the blood markers, with "screening" confidence.
 
 Length: keep it tight. Summary 2–3 sentences. Each detail, explanation and reason 1–2 sentences. At most 8 hidden tests, 5 next steps, 5 doctor questions, 5 check-in questions. Skip anything that adds no new information.
 
@@ -365,6 +385,7 @@ type InterpretInput = {
   history: { marker: string; date: string | null; value: number }[];
   answers: { question: string; answer: string }[];
   sleep?: SleepSummary | null;
+  library?: { slug: string; title: string; topics: string[] }[];
 };
 
 export type SleepSummary = {
@@ -387,13 +408,14 @@ export async function interpret(input: InterpretInput, onUsage?: UsageSink): Pro
     earlier_results: input.history,
     checkin_answers: input.answers,
     sleep_last_30_days: input.sleep ?? undefined,
+    library: input.library?.length ? input.library : undefined,
   };
 
   const { response, usage } = await create({
     model: MODEL,
     max_tokens: 16000,
     system: INTERPRETATION_SYSTEM,
-    output_config: { effort: "low", format: { type: "json_schema", schema: INTERPRETATION_SCHEMA as unknown as Record<string, unknown> } },
+    output_config: { effort: "low", format: { type: "json_schema", schema: interpretationSchema((input.library ?? []).map((a) => a.slug)) as unknown as Record<string, unknown> } },
     messages: [
       {
         role: "user",

@@ -321,7 +321,6 @@ export default function ReportScreen() {
                 {t.report.methods}
               </T>
             </Pressable>
-            {locale !== "en" ? <T v="caption">{t.report.articlesNote}</T> : null}
           </View>
         ) : null}
 

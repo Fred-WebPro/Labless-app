@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Button, Card, Pill, T, tap } from "@/components/ui";
 import { fill, useI18n, formatNumber } from "@/i18n";
 import { colors, fonts, radius, severity } from "@/lib/theme";
-import { articleBySlug, articleForTopic, openSource, useCatalog, type CatalogArticle } from "@/lib/catalog";
+import { articleBySlug, articleForTopic, localized, openSource, useCatalog, type CatalogArticle } from "@/lib/catalog";
 import type { Delta } from "@/lib/compare";
 import type { Advice, AdviceArea, Analysis, CheckinQuestion, Finding, HiddenTest, IndexResult, NextStep, Result } from "@/lib/types";
 
@@ -17,21 +17,22 @@ export function StatusBadge({ status }: { status: NonNullable<Analysis["status"]
 
 /** A link to the Labless explainer behind a finding, hidden test or index. */
 export function ArticleLink({ article }: { article: CatalogArticle }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const { url, title } = localized(article, locale);
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`${t.report.readArticle}: ${article.title}`}
+      accessibilityLabel={`${t.report.readArticle}: ${title}`}
       hitSlop={6}
       onPress={() => {
         tap();
-        openSource(article.url);
+        openSource(url);
       }}
       style={styles.articleLink}
     >
       <Feather name="book-open" size={14} color={colors.pen} style={{ marginTop: 2 }} />
       <Text style={styles.articleText} numberOfLines={2}>
-        {t.report.readArticle}: {article.title}
+        {t.report.readArticle}: {title}
       </Text>
     </Pressable>
   );

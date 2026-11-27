@@ -2,8 +2,25 @@ import { useQuery } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import { SITE } from "@/lib/legal";
 
-/** One explainer on the Labless site, with the hidden tests and indices it explains. */
-export type CatalogArticle = { slug: string; title: string; description: string; url: string; topics: string[] };
+/**
+ * One explainer on the Labless site, with the hidden tests and indices it explains.
+ * `urls` and `titles` hold the same article in each language it is translated into.
+ */
+export type CatalogArticle = {
+  slug: string;
+  title: string;
+  description: string;
+  url: string;
+  topics: string[];
+  urls?: Partial<Record<string, string>>;
+  titles?: Partial<Record<string, string>>;
+};
+
+/** The article's link and title in the reader's language, or in English until it is translated. */
+export const localized = (article: CatalogArticle, locale: string) => ({
+  url: article.urls?.[locale] ?? article.url,
+  title: article.titles?.[locale] ?? article.title,
+});
 
 /** What the site publishes at /catalog.json: the explainers and the published source of every index. */
 export type Catalog = {

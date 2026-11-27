@@ -58,7 +58,8 @@ export type Report = {
 export type Severity = "good" | "info" | "watch" | "attention" | "urgent";
 export type Confidence = "strong" | "moderate" | "screening" | "test";
 
-export type Finding = { title: string; detail: string; severity: Severity; markers: string[] };
+/** `article` is the slug of the Labless explainer the analysis picked; older readings don't have it. */
+export type Finding = { title: string; detail: string; severity: Severity; markers: string[]; article?: string };
 export type HiddenTest = {
   id: string;
   name: string;

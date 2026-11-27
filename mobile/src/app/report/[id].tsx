@@ -13,7 +13,9 @@ import { fill, formatDate, useI18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { track } from "@/lib/analytics";
 import { compareWithPrevious, outOfRange } from "@/lib/compare";
+import { openSource } from "@/lib/catalog";
 import { keys, useAnalysis, useDeleteReport, useMember, useMemberResults, useReport, useResults } from "@/lib/data";
+import { SITE } from "@/lib/legal";
 import { shareDoctorPdf } from "@/lib/doctorPdf";
 import { cancelReminder, getReminder, remindersSupported, setReminder } from "@/lib/reminders";
 import { restartAnalysis } from "@/lib/upload";
@@ -309,6 +311,17 @@ export default function ReportScreen() {
                 </Card>
               </>
             ) : null}
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => openSource(`${SITE}/${["en", "es", "ru"].includes(locale) ? locale : "en"}/science`)}
+              style={styles.methods}
+            >
+              <Feather name="book-open" size={16} color={colors.pen} />
+              <T v="small" style={{ flex: 1, color: colors.pen, textDecorationLine: "underline" }}>
+                {t.report.methods}
+              </T>
+            </Pressable>
+            {locale !== "en" ? <T v="caption">{t.report.articlesNote}</T> : null}
           </View>
         ) : null}
 
@@ -567,6 +580,7 @@ function Processing({ stage }: { stage: string | null }) {
 }
 
 const styles = StyleSheet.create({
+  methods: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 14, marginTop: 4 },
   summary: { fontFamily: fonts.medium, fontSize: 18, lineHeight: 27, color: colors.ink, letterSpacing: -0.2 },
   red: { marginTop: 20, backgroundColor: colors.pen, borderRadius: radius.lg, padding: 16, gap: 8 },
   redTitle: { fontFamily: fonts.semibold, fontSize: 16, color: "#fff" },

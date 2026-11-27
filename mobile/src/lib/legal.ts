@@ -1,6 +1,6 @@
 import * as WebBrowser from "expo-web-browser";
 
-const SITE = "https://labless.dilami.pro";
+export const SITE = "https://labless.dilami.pro";
 const lang = (locale: string) => (["en", "es", "ru"].includes(locale) ? locale : "en");
 
 export const privacyUrl = (locale: string) => `${SITE}/${lang(locale)}/privacy`;

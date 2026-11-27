@@ -107,6 +107,8 @@ try {
 
   // ---------- Isolation between accounts ----------
   const b = await newUser("QA Boris", "en");
+  // The second user consents too, so the ownership checks below are what refuses them.
+  await b.client.from("profiles").update({ ai_consent_at: new Date().toISOString() }).eq("id", b.user.id);
   const { data: bSees } = await b.client.from("members").select("*");
   ok((bSees ?? []).length === 0, "another account sees none of these members");
   const { error: steal } = await b.client.from("members").insert({ family_id: familyId, owner_id: b.user.id, name: "Intruder" });

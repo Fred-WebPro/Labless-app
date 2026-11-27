@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Button, Card, Pill, T, tap } from "@/components/ui";
 import { fill, useI18n, formatNumber } from "@/i18n";
 import { colors, fonts, radius, severity } from "@/lib/theme";
+import { articleBySlug, articleForTopic, openSource, useCatalog, type CatalogArticle } from "@/lib/catalog";
 import type { Delta } from "@/lib/compare";
 import type { Advice, AdviceArea, Analysis, CheckinQuestion, Finding, HiddenTest, IndexResult, NextStep, Result } from "@/lib/types";
 
@@ -14,9 +15,33 @@ export function StatusBadge({ status }: { status: NonNullable<Analysis["status"]
   return <Pill label={t.home.status[status]} fg={s.fg} bg={s.bg} icon={icon} />;
 }
 
+/** A link to the Labless explainer behind a finding, hidden test or index. */
+export function ArticleLink({ article }: { article: CatalogArticle }) {
+  const { t } = useI18n();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`${t.report.readArticle}: ${article.title}`}
+      hitSlop={6}
+      onPress={() => {
+        tap();
+        openSource(article.url);
+      }}
+      style={styles.articleLink}
+    >
+      <Feather name="book-open" size={14} color={colors.pen} style={{ marginTop: 2 }} />
+      <Text style={styles.articleText} numberOfLines={2}>
+        {t.report.readArticle}: {article.title}
+      </Text>
+    </Pressable>
+  );
+}
+
 export function FindingCard({ finding }: { finding: Finding }) {
   const s = severity[finding.severity] ?? severity.info;
   const [open, setOpen] = useState(false);
+  const { data: catalog } = useCatalog();
+  const article = articleBySlug(catalog, finding.article);
   return (
     <Pressable
       accessibilityRole="button"
@@ -38,6 +63,7 @@ export function FindingCard({ finding }: { finding: Finding }) {
         <T v="small" numberOfLines={open ? undefined : 2}>
           {finding.detail}
         </T>
+        {article ? <ArticleLink article={article} /> : null}
         {open && finding.markers?.length ? (
           <View style={styles.chips}>
             {finding.markers.map((m) => (
@@ -73,6 +99,8 @@ export function Strip({ confidence }: { confidence: HiddenTest["confidence"] }) 
 
 export function HiddenTestCard({ test }: { test: HiddenTest }) {
   const { t } = useI18n();
+  const { data: catalog } = useCatalog();
+  const article = articleForTopic(catalog, test.id);
   return (
     <Card style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -107,6 +135,7 @@ export function HiddenTestCard({ test }: { test: HiddenTest }) {
           </T>
         </View>
       ) : null}
+      {article ? <ArticleLink article={article} /> : null}
     </Card>
   );
 }
@@ -116,6 +145,10 @@ export function IndexRow({ index }: { index: IndexResult }) {
   const loc = (t.indices as Record<string, { name: string; ref: string } | undefined>)[index.key];
   const name = loc?.name ?? index.name;
   const reference = loc ? fill(loc.ref, { age: index.reference.match(/\d+/)?.[0] ?? "" }) : index.reference;
+  const { data: catalog } = useCatalog();
+  // The site's catalog has the full reference and its link; older readings stored only a short label.
+  const published = catalog?.indices[index.key];
+  const source = published?.source ?? index.source;
   const bad = index.status === "high" || index.status === "low";
   const color = bad ? colors.pen : index.status === "borderline" ? colors.warn : colors.good;
   return (
@@ -125,9 +158,18 @@ export function IndexRow({ index }: { index: IndexResult }) {
         <T v="caption" numberOfLines={2}>
           {reference}
         </T>
-        {index.source ? (
+        {published ? (
+          <Text
+            accessibilityRole="link"
+            onPress={() => openSource(published.url)}
+            numberOfLines={2}
+            style={styles.indexSourceLink}
+          >
+            {t.report.indexSource}: {source} ↗
+          </Text>
+        ) : source ? (
           <T v="caption" numberOfLines={1} style={{ color: colors.ink3, fontStyle: "italic" }}>
-            {t.report.indexSource}: {index.source}
+            {t.report.indexSource}: {source}
           </T>
         ) : null}
       </View>
@@ -358,6 +400,9 @@ const styles = StyleSheet.create({
   },
   stripe: { width: 4, borderRadius: 2 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  articleLink: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingTop: 2 },
+  articleText: { flex: 1, fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.pen, textDecorationLine: "underline" },
+  indexSourceLink: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.pen, textDecorationLine: "underline" },
   chip: {
     fontFamily: fonts.mono,
     fontSize: 12,

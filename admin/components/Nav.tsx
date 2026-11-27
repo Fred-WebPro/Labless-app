@@ -11,9 +11,14 @@ const LINKS = [
   { href: "/health", label: "Здоровье" },
   { href: "/activity", label: "Активность" },
   { href: "/push", label: "Рассылки" },
-];
+  { href: "/doctors", label: "Врачи", badge: "doctors" },
+  { href: "/posts", label: "Статьи врачей", badge: "posts" },
+] as const;
 
-export function Nav({ email }: { email: string }) {
+/** What waits for a moderator: doctors to verify, articles to review. */
+export type NavBadges = { doctors: number; posts: number };
+
+export function Nav({ email, badges }: { email: string; badges: NavBadges }) {
   const path = usePathname();
   const router = useRouter();
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
@@ -33,11 +38,15 @@ export function Nav({ email }: { email: string }) {
         <small>admin</small>
       </Link>
       <nav className="nav">
-        {LINKS.map((l) => (
-          <Link key={l.href} href={l.href} aria-current={active(l.href) ? "page" : undefined}>
-            {l.label}
-          </Link>
-        ))}
+        {LINKS.map((l) => {
+          const count = "badge" in l ? badges[l.badge] : 0;
+          return (
+            <Link key={l.href} href={l.href} aria-current={active(l.href) ? "page" : undefined}>
+              {l.label}
+              {count ? <span className="nav__badge">{count}</span> : null}
+            </Link>
+          );
+        })}
       </nav>
       <div className="side__foot">
         <span className="mono">{email}</span>

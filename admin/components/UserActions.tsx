@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { banUser, deleteUser, saveNote, setRole, unbanUser, rerunReport, type ActionResult } from "@/lib/actions";
 
-function useAction() {
+export function useAction() {
   const [pending, start] = useTransition();
   const [result, setResult] = useState<ActionResult | null>(null);
   const run = (fn: () => Promise<ActionResult>, after?: (r: ActionResult) => void) =>

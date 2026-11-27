@@ -77,4 +77,37 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   rerun_report: "Разбор перезапущен админом",
   view_health: "Админ открыл раздел «Здоровье»",
   view_report: "Админ открыл анализ",
+  view_doctor: "Админ открыл заявку врача",
+  doctor_verify: "Врач подтверждён админом",
+  doctor_reject: "Заявка врача отклонена",
+  post_publish: "Статья опубликована",
+  post_changes: "Статья возвращена на доработку",
+  post_reject: "Статья отклонена",
+  post_unpublish: "Статья снята с публикации",
+};
+
+export const DOCTOR_STATUS_LABEL: Record<string, string> = {
+  pending: "Ждёт проверки",
+  verified: "Подтверждён",
+  rejected: "Отклонён",
+};
+
+export const doctorPill = (s: string) =>
+  s === "verified" ? "pill pill--good" : s === "rejected" ? "pill pill--bad" : s === "pending" ? "pill pill--warn" : "pill";
+
+export const POST_STATUS_LABEL: Record<string, string> = {
+  draft: "Черновик",
+  submitted: "На модерации",
+  changes_requested: "На доработке",
+  published: "Опубликована",
+  rejected: "Отклонена",
+};
+
+export const postPill = (s: string) =>
+  s === "published" ? "pill pill--good" : s === "rejected" ? "pill pill--bad" : s === "submitted" ? "pill pill--warn" : s === "changes_requested" ? "pill pill--ink" : "pill";
+
+export const LOCALE_LABEL: Record<string, string> = {
+  en: "Английский",
+  es: "Испанский",
+  ru: "Русский",
 };

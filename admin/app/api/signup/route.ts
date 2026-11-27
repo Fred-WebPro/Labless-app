@@ -1,13 +1,31 @@
 import { recordGeo } from "@/lib/geo";
-import { adminDb, json } from "@/lib/supabase";
+import { adminDb, json as plainJson } from "@/lib/supabase";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+// The public site creates doctor accounts from the browser. Only its origins get CORS;
+// the mobile app sends no Origin header and is answered exactly as before.
+const ALLOWED_ORIGINS = ["https://labless.dilami.pro", "http://localhost:3000"];
+
+function withCors(req: Request, res: Response): Response {
+  const origin = req.headers.get("origin");
+  if (origin && ALLOWED_ORIGINS.includes(origin)) res.headers.set("access-control-allow-origin", origin);
+  res.headers.set("access-control-allow-methods", "POST, OPTIONS");
+  res.headers.set("access-control-allow-headers", "content-type");
+  res.headers.set("vary", "Origin");
+  return res;
+}
+
+export function OPTIONS(req: Request) {
+  return withCors(req, new Response(null, { status: 204, headers: { "access-control-max-age": "86400" } }));
+}
 
 /**
  * Creates a confirmed account so people can start right away without an email round trip.
  * The app signs in with the same credentials right after this call.
  */
 export async function POST(req: Request) {
+  const json = (body: unknown, status = 200) => withCors(req, plainJson(body, status));
   let body: { email?: string; password?: string; name?: string; locale?: string };
   try {
     body = await req.json();

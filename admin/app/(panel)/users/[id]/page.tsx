@@ -7,7 +7,7 @@ import { logAdmin } from "@/lib/audit";
 import { countryFromCode, countryFromTimezone } from "@/lib/country";
 import { requireAdmin } from "@/lib/session";
 import { adminDb, adminEmails } from "@/lib/supabase";
-import { ADMIN_ACTION_LABEL, EVENT_LABEL, RELATION_LABEL, STATUS_LABEL, ago, fmtDate, fmtDateTime, fmtNum, fmtUsd, statusPill } from "@/lib/format";
+import { ADMIN_ACTION_LABEL, DOCTOR_STATUS_LABEL, EVENT_LABEL, RELATION_LABEL, STATUS_LABEL, ago, doctorPill, fmtDate, fmtDateTime, fmtNum, fmtUsd, statusPill } from "@/lib/format";
 import { ageFrom } from "@/lib/analysis/indices";
 
 export const maxDuration = 300;
@@ -30,6 +30,7 @@ export default async function UserDetail({ params }: { params: Promise<{ id: str
     { data: usage },
     { data: actions },
     { count: eventsTotal },
+    { data: doctor },
   ] = await Promise.all([
     db.from("members").select("*").eq("owner_id", id).order("created_at"),
     db.from("reports").select("id, status, stage, created_at, processing_ms, member_id, lab_name, error, files").eq("owner_id", id).order("created_at", { ascending: false }).limit(200),
@@ -40,6 +41,7 @@ export default async function UserDetail({ params }: { params: Promise<{ id: str
     db.from("ai_usage").select("*").eq("user_id", id).order("created_at", { ascending: false }).limit(300),
     db.from("admin_actions").select("*").eq("target_user", id).order("created_at", { ascending: false }).limit(50),
     db.from("events").select("id", { count: "exact", head: true }).eq("user_id", id),
+    db.from("doctors").select("status").eq("id", id).maybeSingle(),
   ]);
 
   const memberName = new Map((members ?? []).map((m) => [m.id, m.name]));
@@ -70,7 +72,7 @@ export default async function UserDetail({ params }: { params: Promise<{ id: str
         text: EVENT_LABEL[e.name] ?? e.name,
         detail: [e.platform, e.props?.status, e.props?.code].filter(Boolean).join(" · "),
       })),
-    ...(actions ?? []).map((a) => ({ at: a.created_at, kind: "admin" as const, text: ADMIN_ACTION_LABEL[a.action] ?? a.action, detail: a.details?.reason ?? "" })),
+    ...(actions ?? []).map((a) => ({ at: a.created_at, kind: "admin" as const, text: ADMIN_ACTION_LABEL[a.action] ?? a.action, detail: a.details?.reason ?? a.details?.title ?? "" })),
     ...(inbox ?? []).map((n) => ({ at: n.created_at, kind: "inbox" as const, text: `Уведомление: ${n.title}`, detail: n.read_at ? "прочитано" : "не прочитано" })),
   ]
     .sort((a, b) => b.at.localeCompare(a.at))
@@ -96,6 +98,14 @@ export default async function UserDetail({ params }: { params: Promise<{ id: str
             {banned ? <span className="pill pill--bad">заблокирован</span> : <span className="pill pill--good">активен</span>}
           </h1>
           <p className="mono">{profile.email}</p>
+          {doctor ? (
+            <p style={{ margin: "6px 0 0" }}>
+              Врач: статус{" "}
+              <Link href={`/doctors/${id}`} style={{ textDecoration: "none" }}>
+                <span className={doctorPill(doctor.status)}>{DOCTOR_STATUS_LABEL[doctor.status] ?? doctor.status}</span>
+              </Link>
+            </p>
+          ) : null}
           {banned ? (
             <p className="err" style={{ margin: "6px 0 0" }}>
               Заблокирован {fmtDateTime(profile.banned_at)}
